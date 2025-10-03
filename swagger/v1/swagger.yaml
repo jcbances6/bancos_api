@@ -1,0 +1,244 @@
+---
+openapi: 3.0.1
+info:
+  title: Banks API
+  version: v1
+paths:
+  "/api/v1/banks":
+    post:
+      summary: Crea un banco con sucursales
+      tags:
+      - Banks
+      parameters: []
+      responses:
+        '201':
+          description: Banco creado
+          content:
+            application/json:
+              examples:
+                created_example:
+                  value:
+                    id: 2
+                    name: Interbank
+                    branches:
+                    - id: 1
+                      address: Av. Javier Prado 456, San Isidro
+                      latitude: -12.0922
+                      longitude: -77.0465
+        '422':
+          description: Datos inválidos
+          content:
+            application/json:
+              examples:
+                invalid_example:
+                  value:
+                    message:
+                    - Name can't be blank
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                bank:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                    branches_attributes:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          address:
+                            type: string
+                          latitude:
+                            type: number
+                            format: float
+                          longitude:
+                            type: number
+                            format: float
+                        required:
+                        - address
+                        - latitude
+                        - longitude
+                  required:
+                  - name
+  "/api/v1/banks/{id}":
+    get:
+      summary: Obtiene un banco por ID
+      tags:
+      - Banks
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Banco encontrado
+          content:
+            application/json:
+              examples:
+                success_example:
+                  value:
+                    id: 1
+                    name: BCP
+                    branches:
+                    - id: 10
+                      address: Av. Arequipa 789, Lima
+                      latitude: -12.0689
+                      longitude: -77.0337
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  name:
+                    type: string
+                  branches:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        address:
+                          type: string
+                        latitude:
+                          type: number
+                          format: float
+                        longitude:
+                          type: number
+                          format: float
+                required:
+                - id
+                - name
+                - branches
+        '404':
+          description: Banco no encontrado
+          content:
+            application/json:
+              examples:
+                not_found_example:
+                  value:
+                    message: Banco no encontrado
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                required:
+                - message
+  "/api/v1/banks/{id}/nearest":
+    get:
+      summary: Encuentra la sucursal más cercana de un banco
+      tags:
+      - Banks
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: lat
+        in: query
+        required: true
+        schema:
+          type: number
+      - name: lng
+        in: query
+        required: true
+        schema:
+          type: number
+      responses:
+        '200':
+          description: Banco más cercano retornado
+          content:
+            application/json:
+              examples:
+                nearest_example:
+                  value:
+                    bank:
+                      id: 1
+                      name: Banco de la Nación
+                    nearest_branch:
+                      id: 5
+                      address: Av. Abancay 123
+                      latitude: -12.0464
+                      longitude: -77.0428
+                    distance_km: 0.5
+              schema:
+                type: object
+                properties:
+                  bank:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      name:
+                        type: string
+                    required:
+                    - id
+                    - name
+                  nearest_branch:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      address:
+                        type: string
+                      latitude:
+                        type: number
+                        format: float
+                      longitude:
+                        type: number
+                        format: float
+                    required:
+                    - id
+                    - address
+                    - latitude
+                    - longitude
+                  distance_km:
+                    type: number
+                    format: float
+                required:
+                - bank
+                - nearest_branch
+                - distance_km
+        '400':
+          description: Parámetros faltantes
+          content:
+            application/json:
+              examples:
+                bad_request_example:
+                  value:
+                    message: Faltan parámetros lat y lng
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                required:
+                - message
+        '404':
+          description: No hay sucursales registradas
+          content:
+            application/json:
+              examples:
+                no_branches_example:
+                  value:
+                    message: No hay sucursales registradas para este banco
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                required:
+                - message
+servers:
+- url: http://localhost:3000
+  variables:
+    defaultHost:
+      default: localhost:3000
